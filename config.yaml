@@ -1,0 +1,53 @@
+# TVS — Central Configuration
+
+# ─── Prometheus Connection ───────────────────────────────────────────────────
+prometheus:
+  url: "http://localhost:9090"    # Prometheus base URL
+  poll_interval_seconds: 2        # How often TVS fetches metrics
+
+# ─── Metric Queries (PromQL) ─────────────────────────────────────────────────
+# These are the Prometheus queries TVS will evaluate each cycle.
+# Adjust to match your actual metric names.
+metrics:
+  latency_p99_query: 'histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[1m]))'
+  error_rate_query:  'rate(http_requests_total{status=~"5.."}[1m])'
+  cpu_usage_query:   '100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100)'
+
+# ─── Performance Thresholds ───────────────────────────────────────────────────
+# When any metric CROSSES its threshold, TVS transitions to AT_THRESHOLD.
+thresholds:
+  latency_p99_ms: 300.0           # P99 latency in milliseconds
+  error_rate_rps: 5.0             # Error requests per second
+  cpu_usage_pct: 80.0             # CPU utilisation percent
+
+# ─── EWMA Smoothing ──────────────────────────────────────────────────────────
+# Alpha controls how much weight is given to new readings.
+# Higher alpha = reacts faster but more noisy.
+# Lower alpha  = smoother but slower to react.
+ewma:
+  alpha: 0.3                      # Recommended: 0.2–0.4
+
+# ─── Sliding Window ──────────────────────────────────────────────────────────
+# Number of recent readings to keep in the window.
+# A threshold breach is confirmed only if the EWMA breaches the threshold —
+# individual spikes are smoothed out by EWMA, so one bad reading won't trigger.
+sliding_window:
+  size: 10                        # Keep last 10 readings (10 × 2s = 20s window)
+
+# ─── Rate Governor ───────────────────────────────────────────────────────────
+rate:
+  initial_rps: 10                 # Starting requests-per-second
+  max_rps: 500                    # Hard ceiling — never go above this
+  step_up: 10                     # Add this many RPS per cycle when RAMPING
+  step_down: 20                   # Remove this many RPS per cycle when REDUCING
+
+# ─── Control API ─────────────────────────────────────────────────────────────
+api:
+  host: "0.0.0.0"
+  port: 8000
+
+# ─── Operating Mode ──────────────────────────────────────────────────────────
+# "auto"   → TVS drives rate based on metrics (normal mode)
+# "manual" → Rate is locked to manual_rate_rps until changed via POST /override
+mode: "auto"
+manual_rate_rps: 50               # Only used when mode = "manual"
