@@ -1,5 +1,5 @@
 # ── Builder Stage ─────────────────────────────────────────────────────
-FROM golang:1.22-bullseye AS builder
+FROM golang:latest AS builder
 
 RUN apt-get update && apt-get install -y git
 
