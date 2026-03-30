@@ -1,0 +1,187 @@
+version: '3.8'
+
+services:
+  # ── Target system ──────────────────────────────────────────────────
+  target:
+    image: nginx:alpine
+    container_name: task2-target
+    ports:
+      - "8080:80"
+    networks:
+      - task2-net
+
+  # ── Node Exporter ──────────────────────────────────────────────────
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: task2-node-exporter
+    ports:
+      - "9100:9100"
+    networks:
+      - task2-net
+
+  # ── Prometheus ─────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: task2-prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    depends_on:
+      - target
+      - node-exporter
+    networks:
+      - task2-net
+
+  # ── Grafana ────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:latest
+    container_name: task2-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards/local
+    depends_on:
+      - prometheus
+    networks:
+      - task2-net
+
+  # ── Feedback Controller ────────────────────────────────────────────
+  controller:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: task2-controller
+    environment:
+      - PROMETHEUS_URL=http://prometheus:9090
+      - THRESHOLD_MODE=static
+      - POLL_INTERVAL=5
+      - START_RATE=5
+      - INCREASE_STEP=2
+      - MAX_RATE=200
+      - MIN_RATE=1
+      - RESULTS_DIR=/app/results
+    ports:
+      - "8000:8000"
+    depends_on:
+      - prometheus
+    volumes:
+      - .:/app
+      - ./results:/app/results
+    networks:
+      - task2-net
+
+  # ── Attack Tools (all under "tools" profile) ───────────────────────
+
+  ab:
+    build:
+      context: ./attack-tool-dockers/ab
+    container_name: attack-ab
+    depends_on: [ target, controller ]
+    networks: [ task2-net ]
+    profiles: [ "tools" ]
+
+  rudy:
+    build:
+      context: ./attack-tool-dockers/rudy
+    container_name: attack-rudy
+    depends_on: [ target, controller ]
+    networks: [ task2-net ]
+    profiles: [ "tools" ]
+
+  torshammer:
+    build:
+      context: ./attack-tool-dockers/torshammer
+    container_name: attack-torshammer
+    depends_on: [ target, controller ]
+    networks: [ task2-net ]
+    profiles: [ "tools" ]
+
+  hulk-go:
+    build:
+      context: ./attack-tool-dockers/hulk-go
+    container_name: attack-hulk-go
+    depends_on: [ target, controller ]
+    networks: [ task2-net ]
+    profiles: [ "tools" ]
+
+  hulk-python:
+    build:
+      context: ./attack-tool-dockers/hulk-python
+    container_name: attack-hulk-python
+    depends_on: [ target, controller ]
+    networks: [ task2-net ]
+    profiles: [ "tools" ]
+
+  pyloris:
+    build:
+      context: ./attack-tool-dockers/pyloris
+    container_name: attack-pyloris
+    depends_on: [ target, controller ]
+    networks: [ task2-net ]
+    profiles: [ "tools" ]
+
+  slowloris:
+    build:
+      context: ./attack-tool-dockers/slowloris
+    container_name: attack-slowloris
+    depends_on: [ target, controller ]
+    networks: [ task2-net ]
+    profiles: [ "tools" ]
+
+  goldeneye:
+    build:
+      context: ./attack-tool-dockers/goldeneye
+    container_name: attack-goldeneye
+    depends_on: [ target, controller ]
+    networks: [ task2-net ]
+    profiles: [ "tools" ]
+
+  loic:
+    build:
+      context: ./attack-tool-dockers/loic
+    container_name: attack-loic
+    depends_on: [ target, controller ]
+    networks: [ task2-net ]
+    profiles: [ "tools" ]
+
+  davoset:
+    build:
+      context: ./attack-tool-dockers/davoset
+    container_name: attack-davoset
+    depends_on: [ target, controller ]
+    networks: [ task2-net ]
+    profiles: [ "tools" ]
+
+  hyenae:
+    build:
+      context: ./attack-tool-dockers/hyenae
+    container_name: attack-hyenae
+    depends_on: [ target, controller ]
+    networks: [ task2-net ]
+    profiles: [ "tools" ]
+
+  xerxes:
+    build:
+      context: ./attack-tool-dockers/xerxes
+    container_name: attack-xerxes
+    depends_on: [ target, controller ]
+    networks: [ task2-net ]
+    profiles: [ "tools" ]
+
+  hping3:
+    build:
+      context: ./attack-tool-dockers/hping3
+    container_name: attack-hping3
+    depends_on: [ target, controller ]
+    networks: [ task2-net ]
+    profiles: [ "tools" ]
+
+networks:
+  task2-net:
+    driver: bridge

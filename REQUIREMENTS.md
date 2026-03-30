@@ -62,7 +62,7 @@ Prometheus UI: http://localhost:9090
 
 ---
 
-### Optional: Flood Tools (for adapters)
+### Optional: Flood Tools (for load_generators)
 
 Install only the tools you plan to use:
 

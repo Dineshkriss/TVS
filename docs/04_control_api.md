@@ -2,7 +2,7 @@
 
 ## What is it?
 
-The **Control API** is the interface that **flood tool adapters** talk to. Instead of hard-coding a rate into each tool, the adapters make a simple HTTP GET request before every burst of traffic and ask: *"What rate am I allowed right now?"*
+The **Control API** is the interface that **flood tool load_generators** talk to. Instead of hard-coding a rate into each tool, the load_generators make a simple HTTP GET request before every burst of traffic and ask: *"What rate am I allowed right now?"*
 
 ---
 
@@ -10,7 +10,7 @@ The **Control API** is the interface that **flood tool adapters** talk to. Inste
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/rate` | Returns the current allowed rate + state (what adapters call) |
+| `GET` | `/rate` | Returns the current allowed rate + state (what load_generators call) |
 | `GET` | `/status` | Full system snapshot — EWMA values, streak counters, thresholds |
 | `POST` | `/override` | Lock the rate manually: `{"rate": 50}` |
 | `DELETE` | `/override` | Release manual override → back to auto mode |

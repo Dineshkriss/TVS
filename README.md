@@ -1,87 +1,84 @@
-# Threshold & Valve Service (TVS)
+# DDOS Pipeline — Monolithic Feedback Controller
 
-> Task 2 – Performance Threshold Identification and Real-Time Feedback Control Mechanism
+A closed-loop feedback controller for controlled DDoS flood testing. It features a **monolithic Docker image** that contains the controller and 8 of 10 attack tools, simplifying both manual and automated testing.
 
-## What is TVS?
+## Overview
 
-TVS is a closed-loop feedback controller that sits between your monitoring infrastructure (Prometheus) and your DDoS/load tools (k6, Locust, wrk).
+The controller monitors target performance via Prometheus and automatically throttles attack tools using an AIMD (Additive Increase Multiplicative Decrease) rate governor.
 
-Instead of blindly blasting the target until it crashes, TVS:
-1. **Watches** Prometheus metrics in real time (latency, error rate, CPU)
-2. **Detects** degradation using EWMA and sliding window analysis
-3. **Governs** the allowed flood rate (RAMPING → AT_THRESHOLD → REDUCING)
-4. **Notifies** tool adapters what rate they are allowed to run at
+### Supported Tools
 
-## Architecture
-
-```
-+-----------------+         polls every 1-2s        +------------------+
-|   Prometheus    |<------------------------------>  |  TVS Service     |
-|  Metrics DB     |                                  |                  |
-+-----------------+                                  | MetricsCollector |
-                                                      | ThresholdEvaluator|
-                                                      | RateGovernor     |
-+----------------+   GET /rate    +-----------+       | Control API      |
-| Tool Adapters  |<-----------    | FastAPI   |<------|                  |
-| (k6/Locust/wrk)|   200 RPS     | :8000     |       +------------------+
-+----------------+   RAMPING     +-----------+
-        |
-        v
-+----------------+
-| WAF / Target   |
-| Web Server     |
-+----------------+
-```
-
-## Feedback Loop
-
-```
-Monitoring → Threshold Detection → Rate Governor → Tool Adapter → Monitoring
-```
+| Tool | Type | Access in Monolith | Adapter |
+|------|------|--------|---------|
+| ApacheBench (ab) | HTTP Flood | `/usr/local/bin/ab` | `tool_adapters/ab_adapter.py` |
+| RUDY | Slow POST | `/usr/local/bin/rudy` | `tool_adapters/rudy_adapter.py` |
+| Torshammer | Slow POST | `/usr/local/bin/torshammer` | `tool_adapters/torshammer_adapter.py` |
+| HULK (Go) | HTTP Flood | `/usr/local/bin/hulk-go` | `tool_adapters/hulk_go_adapter.py` |
+| HULK (Python) | HTTP Flood | `/usr/local/bin/hulk-python` | `tool_adapters/hulk_python_adapter.py` |
+| Slowloris | Slow Headers | `/usr/local/bin/slowloris` | `tool_adapters/slowloris_adapter.py` |
+| GoldenEye | HTTP Flood | `/usr/local/bin/goldeneye` | `tool_adapters/goldeneye_adapter.py` |
+| PyLoris | Slowloris | `/usr/local/bin/pyloris` | `tool_adapters/pyloris_adapter.py` |
+| HOIC | HTTP Flood | Docker container only | `tool_adapters/hoic_adapter.py` |
+| LOIC | TCP/UDP/HTTP | Docker container only | `tool_adapters/loic_adapter.py` |
 
 ## Quick Start
 
+### 1. Start the monolithic stack
 ```bash
-# 1. Activate the virtual environment
-source venv/bin/activate
+docker compose up -d
+```
+This starts: Nginx Target (`:8080`), Prometheus (`:9090`), Grafana (`:3000`), and the **Monolithic Controller** (`:8000`).
 
-# 2. Edit Prometheus URL and thresholds
-nano config.yaml
+### 2. Run an automated test of all tools
+```bash
+# Exec into the controller container
+docker exec -it task2-controller bash
 
-# 3. Start TVS
-python main.py
-
-# 4. In a separate terminal, run a tool adapter
-python adapters/locust_adapter.py
+# Run the test runner (uses --no-docker for all tools inside)
+python3 run_tests.py --simulate
 ```
 
-## States
+### 3. Test a single tool manually
+```bash
+# From within the controller container:
+python3 tool_adapters/ab_adapter.py --no-docker --target http://task2-target/ --rounds 1
+```
 
-| State | Meaning |
-|-------|---------|
-| `RAMPING` | System healthy — rate increases each cycle |
-| `AT_THRESHOLD` | Degradation detected — rate frozen |
-| `REDUCING` | Severe breach — rate stepped down |
+## Dashboard & Results
 
-## Modes
+- **Grafana**: [http://localhost:3000](http://localhost:3000) (admin/admin)
+- **JSON Results**: Generated at `results/experiment_results.json` after tests run.
+- **Prometheus Metrics**: Controller exposes `/metrics` with per-tool telemetry.
 
-- **AUTO**: TVS controls rate automatically based on metrics
-- **MANUAL**: Operator sends `POST /override {"rate": 50}` to lock rate
+## API Reference
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/rate` | GET | Current allowed rate + controller state |
+| `/report` | POST | Submit tool telemetry |
+| `/results` | GET | All tool reports as JSON |
+| `/results/export` | GET | Save results to disk |
 
 ## Project Structure
 
+```text
+├── api_service/              # FastAPI controller core
+├── metrics_collector/        # Prometheus polling logic
+├── rate_governor/            # AIMD governance
+├── threshold_evaluator/      # Degradation detection (Static/Adaptive)
+├── tool_adapters/            # Python wrappers for tools (support --no-docker)
+├── attack-tool-dockers/      # Build contexts for all 10 tools
+├── grafana/                  # Dashboard and provisioning configs
+├── results/                  # Auto-generated experiment logs
+├── run_tests.py              # Automated test orchestration
+├── Dockerfile                # Monolithic build (Bullseye + 8 tools)
+└── docker-compose.yml        # Orchestration (Target + Controller + Monitoring)
 ```
-TVS/
-├── venv/                   ← Python virtual environment (git-ignored)
-├── config.yaml             ← Central configuration
-├── main.py                 ← Entry point
-├── metrics_collector.py    ← Prometheus poller
-├── threshold_evaluator.py  ← EWMA + Sliding Window detection
-├── rate_governor.py        ← State machine
-├── api.py                  ← FastAPI control server
-├── adapters/               ← Tool-specific wrappers
-│   ├── k6_adapter.py
-│   ├── locust_adapter.py
-│   └── wrk_adapter.py
-└── docs/                   ← Step-by-step explanations for each module
+
+## Testing & Verification
+
+Run the full unit test suite:
+```bash
+python3 -m pytest tests/ -v
 ```
+All 40 tests cover API reliability, rate logic, and threshold accuracy.

@@ -22,7 +22,7 @@ main.py
   │
   └─ uvicorn.run(app)  [blocks here until Ctrl+C]
        │
-       └─ Tool adapters call GET /rate → governor.allowed_rate
+       └─ Tool load_generators call GET /rate → governor.allowed_rate
 ```
 
 ---
@@ -79,7 +79,7 @@ python main.py
 
 **Terminal 2 — Adapter (Locust dry-run):**
 ```bash
-python adapters/locust_adapter.py --dry-run
+python load_generators/locust_adapter.py --dry-run
 ```
 
 **Terminal 3 — Manual check:**

@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  # Scrape the target web server (nginx with stub_status)
+  - job_name: 'target'
+    static_configs:
+      - targets: ['target:80']
+    metrics_path: /metrics
+
+  # Scrape node-exporter for system metrics (CPU, memory, etc.)
+  - job_name: 'node'
+    static_configs:
+      - targets: ['node-exporter:9100']
+
+  # Scrape the controller's own /metrics endpoint
+  - job_name: 'controller'
+    static_configs:
+      - targets: ['controller:8000']
+    metrics_path: /metrics

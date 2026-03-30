@@ -1,4 +1,4 @@
-# Step 5: Tool Adapters (`adapters/`)
+# Step 5: Tool Adapters (`load_generators/`)
 
 ## What Are Adapters?
 
@@ -33,4 +33,4 @@ Adapters poll `/rate` every **5 seconds** by default. This is deliberately slowe
 
 ## Testing Without TVS Running
 
-All adapters have a `--dry-run` flag that prints what they *would* send to the tool without actually running it — great for development and demos.
+All load_generators have a `--dry-run` flag that prints what they *would* send to the tool without actually running it — great for development and demos.
