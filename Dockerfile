@@ -75,11 +75,10 @@ RUN echo '#!/bin/bash\nperl /app/tools/davoset/davoset.pl "$@"' > /usr/local/bin
     && chmod +x /usr/local/bin/davoset \
     && chmod +x /app/tools/davoset/davoset.pl
 
-# Hyenae
-RUN wget https://master.dl.sourceforge.net/project/hyenae/hyenae/Hyenae%200.36-1/hyenae-0.36-1_src.tar.gz -O /tmp/hyenae.tar.gz && \
-    mkdir -p /app/tools/hyenae-src && tar -xzf /tmp/hyenae.tar.gz -C /app/tools/hyenae-src --strip-components=1 && \
-    cd /app/tools/hyenae-src && ./configure && make && make install && \
-    rm /tmp/hyenae.tar.gz
+# Hyenae NG
+RUN git clone https://github.com/r-richter/hyenae-ng.git /app/tools/hyenae-ng && \
+    cd /app/tools/hyenae-ng && make all && \
+    cp hyenae-ng /usr/local/bin/hyenae
 
 # XERXES
 COPY attack-tool-dockers/xerxes/XERXES /app/tools/xerxes

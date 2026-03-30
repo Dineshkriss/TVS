@@ -10,14 +10,11 @@ RUN apt-get update && apt-get install -y \
     wget \
     && rm -rf /var/lib/apt/lists/*
 
-# The source code for hyenae seems to only be available via source/git in most user environments
-# We will download and compile a common version
-RUN wget https://master.dl.sourceforge.net/project/hyenae/hyenae/Hyenae%200.36-1/hyenae-0.36-1_src.tar.gz && \
-    tar -xzf hyenae-0.36-1_src.tar.gz && \
-    cd hyenae-0.36-1_src && \
-    ./configure && \
-    make && \
-    make install
+# The source code for hyenae-ng from github
+RUN git clone https://github.com/r-richter/hyenae-ng.git /app/hyenae-ng && \
+    cd /app/hyenae-ng && \
+    make all && \
+    cp hyenae-ng /usr/local/bin/hyenae
 
 WORKDIR /app
 
