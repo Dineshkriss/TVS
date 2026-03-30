@@ -17,7 +17,7 @@ import sys
 import uvicorn
 
 from api_service.app import app, controller_state
-from api_service.config import API_HOST, API_PORT, POLL_INTERVAL
+from api_service.config import API_HOST, API_PORT, POLL_INTERVAL, CALIBRATION_SAMPLES
 from metrics_collector.collector import Metrics, collect
 from rate_governor.governor import RateGovernor
 from threshold_evaluator.threshold import ThresholdEngine
@@ -70,8 +70,7 @@ async def control_loop(
                 controller_state.state = "calibrating"
                 logger.info("Calibrating baseline… (%d/%d samples)",
                             len(engine._calibration_samples),
-                            engine._calibration_samples.__class__.__len__
-                            if hasattr(engine._calibration_samples, '__len__') else '?')
+                            CALIBRATION_SAMPLES)
                 await asyncio.sleep(POLL_INTERVAL)
                 continue
 
