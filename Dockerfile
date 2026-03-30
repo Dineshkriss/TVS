@@ -24,7 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python2 \
     python3-pycurl \
     perl \
-    perl-libwww \
+    libwww-perl \
     build-essential \
     libpcap-dev \
     wget \
