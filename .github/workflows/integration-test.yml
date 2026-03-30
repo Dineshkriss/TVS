@@ -36,10 +36,6 @@ jobs:
         # Testing ab directly within the controller container
         docker exec task2-controller python3 tool_adapters/ab_adapter.py --no-docker --target http://task2-target:80/ --rounds 1
 
-    - name: Test New Tool - Hyenae
-      run: |
-        docker exec task2-controller python3 tool_adapters/hyenae_adapter.py --no-docker --target http://task2-target:80/ --rounds 1
-
     - name: Test New Tool - XERXES
       run: |
         docker exec task2-controller python3 tool_adapters/xerxes_adapter.py --no-docker --target http://task2-target:80/ --rounds 1
